@@ -1,0 +1,190 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1"]
+
+[sub_resource type="SystemFont" id="font"]
+font_names = PackedStringArray("Segoe UI", "Leelawadee UI", "Khmer UI", "Noto Sans", "Noto Sans Khmer", "sans-serif")
+font_weight = 600
+
+[sub_resource type="Theme" id="theme"]
+default_font = SubResource("font")
+default_font_size = 24
+Label/colors/font_shadow_color = Color(0, 0, 0, 0.7)
+Label/constants/shadow_offset_x = 1
+Label/constants/shadow_offset_y = 2
+
+[sub_resource type="StyleBoxFlat" id="ref_box"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.05, 0.27, 0.55, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="menu_box"]
+content_margin_left = 40.0
+content_margin_right = 40.0
+content_margin_top = 32.0
+content_margin_bottom = 36.0
+bg_color = Color(0.07, 0.08, 0.1, 0.94)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = SubResource("theme")
+
+[node name="TopLeft" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+offset_left = 40.0
+offset_top = 28.0
+mouse_filter = 2
+
+[node name="Clock" type="Label" parent="Root/TopLeft"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "0:00:00"
+
+[node name="Distance" type="Label" parent="Root/TopLeft"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0.0 km"
+
+[node name="RoadBox" type="HBoxContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -84.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="RoadRef" type="Label" parent="Root/RoadBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/normal = SubResource("ref_box")
+
+[node name="Road" type="Label" parent="Root/RoadBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+
+[node name="Speedo" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -150.0
+offset_right = -40.0
+offset_bottom = -44.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="Speed" type="Label" parent="Root/Speedo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 84
+text = "0"
+horizontal_alignment = 2
+
+[node name="Side" type="VBoxContainer" parent="Root/Speedo"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+alignment = 1
+
+[node name="Gear" type="Label" parent="Root/Speedo/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "D1"
+
+[node name="Unit" type="Label" parent="Root/Speedo/Side"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "km/h"
+
+[node name="Credit" type="Label" parent="Root"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 48.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 1, 1, 0.75)
+theme_override_font_sizes/font_size = 15
+text = "© OpenStreetMap contributors"
+horizontal_alignment = 2
+
+[node name="PauseMenu" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.45)
+
+[node name="Centre" type="CenterContainer" parent="Root/PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Root/PauseMenu/Centre"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("menu_box")
+
+[node name="Items" type="VBoxContainer" parent="Root/PauseMenu/Centre/Panel"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Root/PauseMenu/Centre/Panel/Items"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Root/PauseMenu/Centre/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Resume"
+
+[node name="Restart" type="Button" parent="Root/PauseMenu/Centre/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Restart trip"
+
+[node name="Quit" type="Button" parent="Root/PauseMenu/Centre/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Quit"

@@ -1,0 +1,19 @@
+# Per-device hardware notes
+docs/devices/
+
+# Private local settings, including the real start point. Never commit.
+config/local.cfg
+
+# Godot
+.godot/
+*.tmp
+
+# Python
+__pycache__/
+.venv/
+
+# Downloaded map and elevation data (fetched by script)
+data/raw/
+
+# Builds
+dist/

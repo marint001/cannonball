@@ -1,0 +1,4 @@
+{
+  "_about": "Corrections by OpenStreetMap way id. Keys: lanes, width, surface, speed, kerb (true/false), skip (true), include (true, for a small road that should be built). Example: \"123456\": {\"lanes\": 4}",
+  "ways": {}
+}

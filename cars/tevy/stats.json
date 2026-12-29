@@ -1,0 +1,65 @@
+{
+	"name": "Tevy",
+	"class": "compact sedan",
+	"mass_kg": 1260,
+	"inertia_pitch_yaw_roll": [1750, 1950, 480],
+	"front_weight": 0.60,
+	"centre_of_mass_height": 0.50,
+	"length": 4.44,
+	"width": 1.74,
+	"height": 1.47,
+	"wheelbase": 2.64,
+	"track_front": 1.50,
+	"track_rear": 1.49,
+	"wheel_radius": 0.31,
+	"tyre_width": 0.195,
+	"engine": {
+		"idle_rpm": 750,
+		"redline_rpm": 6500,
+		"torque_curve_nm": [[750, 95], [1500, 122], [2500, 138], [3500, 147], [4500, 152], [5500, 146], [6200, 134], [6500, 122], [7000, 0]],
+		"braking_torque_nm": 32
+	},
+	"gearbox": {
+		"ratios": [3.55, 2.05, 1.38, 1.03, 0.82, 0.67],
+		"reverse": 3.40,
+		"final_drive": 4.10,
+		"efficiency": 0.88,
+		"shift_time": 0.28,
+		"upshift_rpm": [2400, 6250],
+		"downshift_rpm": [1250, 3300],
+		"launch_rpm": 2300,
+		"launch_multiplier": 1.7
+	},
+	"driven_axle": "front",
+	"drag_area": 0.66,
+	"rolling_resistance": 0.012,
+	"brakes": {
+		"max_force_n": 15500,
+		"front_bias": 0.68
+	},
+	"tyres": {
+		"grip": 0.98,
+		"load_sensitivity": 0.12,
+		"peak_slip_front_deg": 7.0,
+		"peak_slip_rear_deg": 5.5
+	},
+	"suspension": {
+		"frequency_front_hz": 1.5,
+		"frequency_rear_hz": 1.65,
+		"damping_ratio": 0.42,
+		"bump_travel": 0.09,
+		"anti_roll_front": 10000,
+		"anti_roll_rear": 5000
+	},
+	"steering": {
+		"max_angle_deg": 36,
+		"lateral_g_low_speed": 1.15,
+		"lateral_g_high_speed": 0.55,
+		"time_to_full_low_speed": 0.32,
+		"time_to_full_high_speed": 0.75,
+		"time_to_centre": 0.25
+	},
+	"assists": {
+		"stability": 2.2
+	}
+}

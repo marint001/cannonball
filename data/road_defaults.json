@@ -1,0 +1,11 @@
+{
+  "_about": "Estimates used where OpenStreetMap has no value. Widths in metres. lanes: total for the way, [two-way, one-way].",
+  "classes": {
+    "motorway":  {"lanes": [2, 2], "lane_width": 3.75, "shoulder": 1.75, "surface": "asphalt", "speed": 100},
+    "trunk":     {"lanes": [2, 2], "lane_width": 3.5,  "shoulder": 1.25, "surface": "asphalt", "speed": 80},
+    "primary":   {"lanes": [2, 2], "lane_width": 3.5,  "shoulder": 0.75, "surface": "asphalt", "speed": 60},
+    "secondary": {"lanes": [2, 2], "lane_width": 3.25, "shoulder": 0.5,  "surface": "asphalt", "speed": 50},
+    "other":     {"lanes": [2, 1], "lane_width": 3.0,  "shoulder": 0.4,  "surface": "asphalt", "speed": 40}
+  },
+  "link": {"lanes": [2, 1], "lane_width": 3.75, "shoulder": 0.75, "speed": 40}
+}

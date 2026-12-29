@@ -22,6 +22,10 @@ Do not change drivers or system settings, or install software, without asking.
 - Modes: **Empty Road** (clock only), **Traffic** (cars, motorbikes, tuk-tuks, trucks), **Everything** (traffic, rain, police, chases). Separate best times per mode.
 - First route: Phnom Penh to Sihanoukville, with both National Road 4 and the expressway selectable. Traffic types should suit each road.
 - Buildings and scenery stay simple. Roads get the detail.
+- Input: keyboard to drive and mouse for the camera first; gamepad also supported.
+- Clock: starts with the trip and keeps running while the car is stopped or parked. It stops only while the game is paused or saved, and continues on resume.
+- Phnom Penh: build all main roads (motorway, trunk, primary, secondary) to scale. Smaller streets are added only for sections the developer names.
+- Code licence: MIT. Map data stays under ODbL.
 
 ## Technical approach
 
