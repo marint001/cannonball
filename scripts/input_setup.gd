@@ -13,6 +13,8 @@ func _init() -> void:
 	_action("reset_car", [KEY_R], [JOY_BUTTON_Y])
 	_action("pause", [KEY_ESCAPE], [JOY_BUTTON_START])
 	_action("look_back", [KEY_C], [JOY_BUTTON_RIGHT_STICK])
+	_action("map", [KEY_M], [JOY_BUTTON_BACK])
+	_action("mark_road", [KEY_F], [JOY_BUTTON_X])
 
 
 func _action(action: StringName, keys: Array, buttons: Array, axis := -1, axis_value := 0.0) -> void:

@@ -54,7 +54,7 @@ func _ready() -> void:
 	far_material.roughness = 1.0
 	far.material = far_material
 	_far_ground.mesh = far
-	_far_ground.position.y = -0.6
+	_far_ground.position.y = -9.0
 	add_child(_far_ground)
 
 
@@ -96,7 +96,7 @@ func _process(_delta: float) -> void:
 	if target == null:
 		return
 	var here := to_map(target.global_position)
-	_far_ground.position = Vector3(target.global_position.x, -0.6, target.global_position.z)
+	_far_ground.position = Vector3(target.global_position.x, -9.0, target.global_position.z)
 	var wanted := _wanted(here, load_distance)
 	for key: Vector2i in wanted:
 		if not _tiles.has(key) and not _jobs.has(key):
@@ -146,6 +146,34 @@ func nearest_road(map_position: Vector3, facing := Vector3.ZERO) -> Dictionary:
 					best_score = score
 					best = {"info": index.roads[line.road], "distance": d, "half": line.half[k],
 							"point": q + corner, "direction": way}
+	return best
+
+
+## The point on one given road (its place in index.roads) nearest to a map position on the ground plan,
+## in the same form as nearest_road(), or {} if that road is not loaded here.
+func point_on_road(road: int, map_position: Vector3) -> Dictionary:
+	var best := {}
+	var best_gap := INF
+	for key: Vector2i in _wanted(map_position, 200.0):
+		if not _tiles.has(key):
+			continue
+		var corner := _tile_corner(key)
+		var flat := Vector2(map_position.x - corner.x, map_position.z - corner.z)
+		for line: Dictionary in _tiles[key].lines:
+			if line.road != road:
+				continue
+			var points: PackedVector3Array = line.points
+			for k in points.size() - 1:
+				var a := Vector2(points[k].x, points[k].z)
+				var b := Vector2(points[k + 1].x, points[k + 1].z)
+				var q := Geometry2D.get_closest_point_to_segment(flat, a, b)
+				var gap := q.distance_to(flat)
+				if gap < best_gap:
+					best_gap = gap
+					var t := a.distance_to(q) / maxf(a.distance_to(b), 0.001)
+					best = {"info": index.roads[road], "distance": gap, "half": line.half[k],
+							"point": points[k].lerp(points[k + 1], t) + corner,
+							"direction": (points[k + 1] - points[k]).normalized()}
 	return best
 
 
@@ -216,11 +244,12 @@ func _place(key: Vector2i, built: Dictionary) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
-	var ground := CollisionShape3D.new()
-	ground.shape = BoxShape3D.new()
-	ground.shape.size = Vector3(_tile_size, 4.0, _tile_size)
-	ground.position = Vector3(_tile_size * 0.5, -2.0, _tile_size * 0.5)
-	body.add_child(ground)
+	if not built.get("ground"):  # tiles with tunnels bring their own ground, with holes
+		var ground := CollisionShape3D.new()
+		ground.shape = BoxShape3D.new()
+		ground.shape.size = Vector3(_tile_size, 4.0, _tile_size)
+		ground.position = Vector3(_tile_size * 0.5, -2.0, _tile_size * 0.5)
+		body.add_child(ground)
 	if built.get("shape"):
 		var shape := CollisionShape3D.new()
 		shape.shape = built.shape
@@ -228,8 +257,12 @@ func _place(key: Vector2i, built: Dictionary) -> void:
 	node.add_child(body)
 
 	var grass := MeshInstance3D.new()
-	grass.mesh = _ground_mesh
-	grass.position = Vector3(_tile_size * 0.5, 0, _tile_size * 0.5)
+	if built.get("ground"):
+		grass.mesh = built.ground
+		grass.material_override = _ground_material
+	else:
+		grass.mesh = _ground_mesh
+		grass.position = Vector3(_tile_size * 0.5, 0, _tile_size * 0.5)
 	node.add_child(grass)
 	for part: Array in [["road", _road_material, false], ["paint", _paint_material, false],
 			["solid", _plain_material, true]]:

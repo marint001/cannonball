@@ -2,7 +2,8 @@ class_name TileBuilder
 ## Builds the meshes and collision shape for one map tile. Safe to run in a worker thread.
 ## Tile files are written by tools/build_roads.py.
 
-enum Strip { WHITE, WHITE_DASH, YELLOW, YELLOW_DASH, KERB, PAVEMENT, PARAPET, DECK }
+enum Strip { WHITE, WHITE_DASH, YELLOW, YELLOW_DASH, PARAPET, DECK, SHOULDER, WALL, TUNNEL }
+enum Raised { KERB, PAVEMENT, MEDIAN, ASPHALT }
 
 const ROAD_Y := 0.06
 const PAINT_Y := 0.09
@@ -73,12 +74,13 @@ static func build(path: String, roads: Array) -> Dictionary:
 
 	for item: Array in data.roads:
 		var info: Dictionary = roads[item[0]]
-		lines.append(_add_road(road, item[1], _road_y(info), SURFACES[info.surface], int(item[0])))
-	for item: Array in data.fills:
-		var info: Dictionary = roads[item[0]]
-		_add_fill(road, item[2], item[1] + _road_y(info), SURFACES[info.surface])
+		lines.append(_add_road(road, item[1], info, int(item[0])))
+	for item: Array in data.raised:
+		_add_raised(road, solid, item)
+	for item: Array in data.patches:
+		_add_patch(road, solid, item)
 	for item: Array in data.strips:
-		_add_strip(paint, solid, item)
+		_add_strip(road, paint, solid, item)
 	for z: Array in data.zebras:
 		_add_zebra(paint, z)
 	for p: Array in data.pillars:
@@ -86,12 +88,16 @@ static func build(path: String, roads: Array) -> Dictionary:
 
 	var faces := road.faces()
 	faces.append_array(solid.faces())
+	var ground: Surface = _ground(data.ground) if data.has("ground") else null
+	if ground:
+		faces.append_array(ground.faces())
 	var shape: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		shape = ConcavePolygonShape3D.new()
 		shape.backface_collision = true
 		shape.set_faces(faces)
 	return {
+		"ground": ground.mesh() if ground else null,
 		"road": road.mesh(), "paint": paint.mesh(), "solid": solid.mesh(), "shape": shape,
 		"lines": lines, "lamps": _lamp_transforms(data.lamps), "palms": _palm_transforms(data.palms),
 	}
@@ -101,34 +107,105 @@ static func _road_y(info: Dictionary) -> float:
 	return ROAD_Y + RANK.get(info["class"], 1) * 0.003
 
 
-static func _add_road(s: Surface, flat: Array, lift: float, color: Color, index: int) -> Dictionary:
+static func _add_road(s: Surface, flat: Array, info: Dictionary, index: int) -> Dictionary:
 	var centre := PackedVector3Array()
 	var half := PackedFloat32Array()
 	var base := s.v.size()
-	for k in range(0, flat.size(), 5):
+	var color: Color = SURFACES[info.surface]
+	color.a = 0.0 if info.surface == "concrete" else 1.0
+	# A hair of height per road, so overlapping roads never flicker.
+	var lift := _road_y(info) + (index % 6) * 0.0005
+	for k in range(0, flat.size(), 7):
 		var p := Vector3(flat[k], flat[k + 1] + lift, flat[k + 2])
 		var side := Vector3(flat[k + 3], 0, flat[k + 4])
+		var width := side.length()
+		# Lateral position in lanes, 0 at the left edge of the first lane.
+		var lanes: float = info.lanes
 		centre.append(p)
-		half.append(side.length())
-		for q: Vector3 in [p - side, p + side]:
+		half.append(width)
+		for e: float in [-1.0, 1.0]:
+			var q := p + side * e
 			s.vertex(q, Vector3.UP, color, Vector2(q.x, q.z))
+			s.uv2[-1] = Vector2(lanes * 0.5 + (flat[k + 6] + width * e) / info.lane_width, flat[k + 5])
 	for k in centre.size() - 1:
 		var l := base + k * 2
 		s.i.append_array([l, l + 2, l + 3, l, l + 3, l + 1])
 	return {"road": index, "points": centre, "half": half}
 
 
-static func _add_fill(s: Surface, flat: Array, y: float, color: Color) -> void:
-	var base := s.v.size()
+## Kerbs, pavements and medians, and asphalt that fills rounded corners. Width may vary.
+static func _add_raised(road: Surface, solid: Surface, item: Array) -> void:
+	var kind := int(item[0])
+	var flat: Array = item[1]
+	var points := PackedVector3Array()
+	var sides := PackedVector3Array()
+	for k in range(0, flat.size(), 5):
+		points.append(Vector3(flat[k], flat[k + 1], flat[k + 2]))
+		sides.append(Vector3(flat[k + 3], 0, flat[k + 4]))
+	# Sides may point either way; make them point right of the direction of travel.
+	if points.size() > 1:
+		var d := points[1] - points[0]
+		if Vector3(-d.z, 0, d.x).dot(sides[0]) < 0.0:
+			for k in sides.size():
+				sides[k] = -sides[k]
+	match kind:
+		Raised.KERB:
+			_extrude(solid, points, sides, 1.0, 0.21, 0.0, Color(0.72, 0.71, 0.68))
+		Raised.PAVEMENT:
+			_extrude(solid, points, sides, 1.0, 0.20, 0.0, Color(0.60, 0.55, 0.50))
+		Raised.MEDIAN:
+			_extrude(solid, points, sides, 1.0, 0.24, 0.0, Color(0.68, 0.67, 0.64))
+		Raised.ASPHALT:
+			var color: Color = SURFACES.asphalt
+			var base := road.v.size()
+			for k in points.size():
+				for e: float in [-1.0, 1.0]:
+					var q := points[k] + sides[k] * e + Vector3.UP * (ROAD_Y - 0.004)
+					road.vertex(q, Vector3.UP, color, Vector2(q.x, q.z))
+					road.uv2[-1] = Vector2(-9, 0)
+			for k in points.size() - 1:
+				var l := base + k * 2
+				road.i.append_array([l, l + 2, l + 3, l, l + 3, l + 1])
+
+
+## A flat piece: asphalt inside a junction, or a small raised island.
+static func _add_patch(road: Surface, solid: Surface, item: Array) -> void:
+	var island := int(item[0]) == Raised.MEDIAN
+	var s := solid if island else road
+	var y: float = item[1] + (0.22 if island else ROAD_Y - 0.004)
+	var flat: Array = item[2]
+	var color := Color(0.60, 0.55, 0.50) if island else Color(SURFACES.asphalt)
+	var outline := PackedVector2Array()
 	for k in range(0, flat.size(), 2):
-		var p := Vector3(flat[k], y, flat[k + 1])
-		s.vertex(p, Vector3.UP, color, Vector2(p.x, p.z))
-	for k in range(base + 1, s.v.size() - 1):
-		var up := (s.v[k + 1] - s.v[base]).cross(s.v[k] - s.v[base]).y > 0.0
-		s.i.append_array([base, k, k + 1] if up else [base, k + 1, k])
+		outline.append(Vector2(flat[k], flat[k + 1]))
+	if not island:  # reach under the roads around it, so no slit is left
+		var wider := Geometry2D.offset_polygon(outline, 0.7)
+		if wider.size() > 0:
+			outline = wider[0]
+	var order := Geometry2D.triangulate_polygon(outline)
+	var base := s.v.size()
+	for p in outline:
+		s.vertex(Vector3(p.x, y, p.y), Vector3.UP, color, p)
+		s.uv2[-1] = Vector2(-9, 0)
+	for k in range(0, order.size(), 3):
+		var a := outline[order[k]]
+		var b := outline[order[k + 1]]
+		var c := outline[order[k + 2]]
+		var up := (b - a).cross(c - a) > 0.0
+		s.i.append_array([base + order[k], base + order[k + (1 if up else 2)], base + order[k + (2 if up else 1)]])
+	if island:
+		var turn := Geometry2D.is_polygon_clockwise(outline)
+		for k in outline.size():
+			var a := outline[k]
+			var b := outline[(k + 1) % outline.size()]
+			if turn:
+				a = b
+				b = outline[k]
+			s.quad(Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(b.x, y, b.y), Vector3(a.x, y, a.y),
+					Color(0.72, 0.71, 0.68))
 
 
-static func _add_strip(paint: Surface, solid: Surface, item: Array) -> void:
+static func _add_strip(road: Surface, paint: Surface, solid: Surface, item: Array) -> void:
 	var kind := int(item[0])
 	var half: float = item[1] * 0.5
 	var along: float = item[2]
@@ -138,12 +215,27 @@ static func _add_strip(paint: Surface, solid: Surface, item: Array) -> void:
 		points.append(Vector3(flat[k], flat[k + 1], flat[k + 2]))
 	var sides := _sides(points)
 	match kind:
-		Strip.KERB:
-			_extrude(solid, points, sides, half, 0.20, 0.0, Color(0.70, 0.69, 0.66))
-		Strip.PAVEMENT:
-			_extrude(solid, points, sides, half, 0.19, 0.0, Color(0.58, 0.54, 0.49))
 		Strip.PARAPET:
 			_extrude(solid, points, sides, half, 0.95, -0.6, Color(0.66, 0.65, 0.62))
+		Strip.WALL:  # side of an open cutting, up to a low barrier above ground
+			_wall(solid, points, sides, half, 0.9, 0.9)
+		Strip.TUNNEL:
+			for e: float in [-1.0, 1.0]:
+				var side_points := PackedVector3Array()
+				for k in points.size():
+					side_points.append(points[k] + sides[k] * e * half)
+				_wall(solid, side_points, sides, 0.15, -0.05, -0.05)
+			_roof(solid, points, sides, half)
+		Strip.SHOULDER:  # bare earth under the edge of country roads
+			var start := road.v.size()
+			for k in points.size():
+				for e: float in [-half, half]:
+					var q := points[k] + sides[k] * e + Vector3.UP * 0.025
+					road.vertex(q, Vector3.UP, Color(0.60, 0.43, 0.30), Vector2(q.x, q.z))
+					road.uv2[-1] = Vector2(-9, 0)
+			for k in points.size() - 1:
+				var l := start + k * 2
+				road.i.append_array([l, l + 2, l + 3, l, l + 3, l + 1])
 		Strip.DECK:
 			_deck(solid, points, sides, half)
 		_:
@@ -180,6 +272,59 @@ static func _extrude(s: Surface, points: PackedVector3Array, sides: PackedVector
 		s.quad(l0 + up, l1 + up, r1 + up, r0 + up, color)
 		s.quad(l0 + down, l1 + down, l1 + up, l0 + up, color)
 		s.quad(r1 + down, r0 + down, r0 + up, r1 + up, color)
+	for k: int in [0, points.size() - 1]:  # close both ends
+		var l := points[k] - sides[k] * half
+		var r := points[k] + sides[k] * half
+		if k > 0:
+			var swap := l
+			l = r
+			r = swap
+		s.quad(r + down, l + down, l + up, r + up, color)
+
+
+## A wall from the road surface up to a fixed height.
+static func _wall(s: Surface, points: PackedVector3Array, sides: PackedVector3Array, half: float,
+		top_a: float, top_b: float) -> void:
+	var color := Color(0.62, 0.61, 0.58)
+	for k in points.size() - 1:
+		var a := points[k] + Vector3.DOWN * 0.2
+		var b := points[k + 1] + Vector3.DOWN * 0.2
+		var a_top := Vector3(a.x, top_a, a.z)
+		var b_top := Vector3(b.x, top_b, b.z)
+		var sa := sides[k] * half
+		var sb := sides[k + 1] * half
+		s.quad(a_top - sa, b_top - sb, b_top + sb, a_top + sa, color)
+		s.quad(a - sa, b - sb, b_top - sb, a_top - sa, color)
+		s.quad(b + sb, a + sa, a_top + sa, b_top + sb, color)
+
+
+## Ceiling of a tunnel, and the beam above each mouth.
+static func _roof(s: Surface, points: PackedVector3Array, sides: PackedVector3Array, half: float) -> void:
+	var color := Color(0.50, 0.49, 0.47)
+	for k in points.size() - 1:
+		var a := Vector3(points[k].x, -0.45, points[k].z)
+		var b := Vector3(points[k + 1].x, -0.45, points[k + 1].z)
+		s.quad(a + sides[k] * half, b + sides[k + 1] * half, b - sides[k + 1] * half, a - sides[k] * half, color)
+	for k: int in [0, points.size() - 1]:
+		var side := sides[k] * half
+		var ahead := Vector3(sides[k].z, 0, -sides[k].x) * 0.15
+		var foot := Vector3(points[k].x, -0.45, points[k].z)
+		var top := Vector3.UP * 1.35
+		for e: float in [-1.0, 1.0]:
+			var p := foot + ahead * e
+			s.quad(p + side * e, p - side * e, p - side * e + top, p + side * e + top, color)
+		s.quad(foot - side - ahead + top, foot - side + ahead + top, foot + side + ahead + top, foot + side - ahead + top, color)
+
+
+## Ground with holes where roads go below it: pieces of [z0, z1, left z0, left z1, right z0, right z1].
+static func _ground(pieces: Array) -> Surface:
+	var s := Surface.new()
+	for p: Array in pieces:
+		var base := s.v.size()
+		for q: Vector3 in [Vector3(p[2], 0, p[0]), Vector3(p[4], 0, p[0]), Vector3(p[5], 0, p[1]), Vector3(p[3], 0, p[1])]:
+			s.vertex(q, Vector3.UP, Color.WHITE, Vector2(q.x, q.z) / 1000.0)
+		s.i.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	return s
 
 
 ## Side walls and underside of raised roads: solid to the ground when low, a slab when high.

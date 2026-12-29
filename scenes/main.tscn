@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/world_streamer.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/trip_clock.gd" id="5"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://ui/route_panel.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://ui/map_screen.tscn" id="9"]
 [ext_resource type="Environment" path="res://scenes/environment.tres" id="8"]
 
 [node name="Main" type="Node3D"]
@@ -37,3 +38,5 @@ script = ExtResource("5")
 [node name="Hud" parent="." instance=ExtResource("6")]
 
 [node name="RoutePanel" parent="." instance=ExtResource("7")]
+
+[node name="MapScreen" parent="." instance=ExtResource("9")]

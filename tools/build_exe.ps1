@@ -1,4 +1,4 @@
-# Builds dist\CambodiaCannonball.exe. Started by build.bat.
+# Builds dist\Cannonball.exe. Started by build.bat.
 #
 # The first run downloads Godot and its Windows export template from the official Godot release
 # (about 107 MB) into tools\.godot. Nothing is installed. Later runs work offline.
@@ -20,7 +20,7 @@ $bin = Join-Path $PSScriptRoot '.godot'
 $godot = Join-Path $bin $consoleName
 $template = Join-Path $bin 'windows_release_x86_64.exe'
 $dist = Join-Path $root 'dist'
-$exe = Join-Path $dist 'CambodiaCannonball.exe'
+$exe = Join-Path $dist 'Cannonball.exe'
 
 function Get-Part([string]$url, [string]$out, [string[]]$options) {
     & curl.exe --location --fail --retry 3 --progress-bar @options --output $out $url

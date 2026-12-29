@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 
@@ -34,6 +34,17 @@ corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="toast_box"]
+content_margin_left = 24.0
+content_margin_right = 24.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.06, 0.07, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1")
@@ -141,6 +152,36 @@ theme_override_font_sizes/font_size = 15
 text = "© OpenStreetMap contributors"
 horizontal_alignment = 2
 
+[node name="Keys" type="Label" parent="Root"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 56.0
+offset_right = -24.0
+offset_bottom = 150.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 20
+text = "M  Map
+F  Mark a road problem
+R  Back to the road"
+horizontal_alignment = 2
+
+[node name="Toast" type="Label" parent="Root"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 120.0
+offset_bottom = 172.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("toast_box")
+horizontal_alignment = 1
+
 [node name="PauseMenu" type="ColorRect" parent="Root"]
 unique_name_in_owner = true
 visible = false
@@ -176,6 +217,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Resume"
+
+[node name="OpenMap" type="Button" parent="Root/PauseMenu/Centre/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "Map and road marks (M)"
 
 [node name="Restart" type="Button" parent="Root/PauseMenu/Centre/Panel/Items"]
 unique_name_in_owner = true

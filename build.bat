@@ -1,5 +1,5 @@
 @echo off
-rem Builds dist\CambodiaCannonball.exe. Double-click it, or run "build.bat nopause" from a script.
+rem Builds dist\Cannonball.exe. Double-click it, or run "build.bat nopause" from a script.
 setlocal
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\build_exe.ps1"
 set RESULT=%ERRORLEVEL%

@@ -81,7 +81,7 @@ func _run() -> void:
 				var road := world.nearest_road(here, -car.global_basis.z)
 				if road.is_empty() or road.distance > road.half + 0.5:
 					off_road += 1
-			if here.y < -1.0 or car.global_basis.y.y < 0.5:
+			if here.y < -7.0 or car.global_basis.y.y < 0.5:
 				problems.append("fell or rolled at km %.2f" % (route.progress / 1000.0))
 				main._put_on_road(here, route.direction_at(route.progress))
 			stuck = stuck + 1 if speed < 0.5 and ticks > 600 else 0
